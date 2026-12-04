@@ -1,0 +1,112 @@
+<!DOCTYPE html>
+<html>
+<head>
+<meta charset="utf-8">
+<title>Bouncing Box</title>
+<style>
+#container {
+  width: 400px;
+  height: 400px;
+  position: relative;
+  background: yellow;
+  overflow: hidden;
+}
+#animate {
+  width: 50px;
+  height: 50px;
+  position: absolute;
+  background-color: red;
+}
+.controls { margin-bottom: 10px; }
+label { margin-right: 12px; }
+</style>
+</head>
+<body>
+
+<div class="controls">
+  <button onclick="startAnim()">Start</button>
+  <button onclick="pauseAnim()">Pause</button>
+  <button onclick="resetAnim()">Reset</button>
+</div>
+
+<div class="controls">
+  <label>Speed: <input type="range" id="speed" min="50" max="800" value="250"></label>
+</div>
+
+<div id="container">
+  <div id="animate"></div>
+</div>
+
+<script>
+const container = document.getElementById("container");
+const elem = document.getElementById("animate");
+const speedInput = document.getElementById("speed");
+
+const colors = ["red", "blue", "green", "purple", "orange", "deeppink"];
+let colorIndex = 0;
+
+let id = null;        // requestAnimationFrame id
+let last = null;      // timestamp of previous frame
+let x = 0, y = 0;     // position
+let dx = 1, dy = 1;   // direction (+1 or -1)
+
+function render() {
+  elem.style.left = x + "px";
+  elem.style.top = y + "px";
+}
+
+function changeColor() {
+  colorIndex = (colorIndex + 1) % colors.length;
+  elem.style.backgroundColor = colors[colorIndex];
+}
+
+function frame(timestamp) {
+  if (last === null) last = timestamp;
+  // seconds since last frame (capped so a background tab doesn't cause a huge jump)
+  const dt = Math.min((timestamp - last) / 1000, 0.05);
+  last = timestamp;
+
+  const speed = Number(speedInput.value);
+  const maxX = container.clientWidth - elem.offsetWidth;
+  const maxY = container.clientHeight - elem.offsetHeight;
+
+  // Different x/y speeds make the bounce path sweep across the whole box
+  x += dx * speed * dt;
+  y += dy * speed * 0.7 * dt;
+
+  // Boundary behavior: bounce + change color
+  if (x >= maxX) { x = maxX; dx = -1; changeColor(); }
+  else if (x <= 0) { x = 0; dx = 1; changeColor(); }
+
+  if (y >= maxY) { y = maxY; dy = -1; changeColor(); }
+  else if (y <= 0) { y = 0; dy = 1; changeColor(); }
+
+  render();
+  id = requestAnimationFrame(frame);
+}
+
+function startAnim() {
+  if (id !== null) return;   // already running
+  last = null;
+  id = requestAnimationFrame(frame);
+}
+
+function pauseAnim() {
+  cancelAnimationFrame(id);
+  id = null;
+}
+
+function resetAnim() {
+  pauseAnim();
+  x = 0; y = 0; dx = 1; dy = 1;
+  colorIndex = 0;
+  elem.style.backgroundColor = colors[0];
+  speedInput.value = 250;
+  render();
+}
+
+render();
+</script>
+
+</body>
+</html>
